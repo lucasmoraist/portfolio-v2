@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucas Morais — Engenheiro de Software</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e14;
+    --surface:#0f151d;
+    --surface-2:#131a23;
+    --border:#212a35;
+    --text:#dbe4ee;
+    --muted:#7c8a9a;
+    --faint:#4b5866;
+    --accent:#00c2a8;      /* verde-água do Pix */
+    --accent-dim:#0a3d38;
+    --amber:#e3b341;
+    --rose:#e2685a;
+    --violet:#9d8cf5;
+    --mono:'JetBrains Mono', 'Fira Code', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events:none;
+    z-index:0;
+  }
+  ::selection{ background:var(--accent); color:#04120f; }
+  a{color:inherit;}
+
+  /* ---------- layout shell ---------- */
+  .app{
+    display:grid;
+    grid-template-columns: 250px 1fr;
+    min-height:100vh;
+    position:relative;
+    z-index:1;
+  }
+
+  /* ---------- sidebar (explorer) ---------- */
+  .sidebar{
+    border-right:1px solid var(--border);
+    background:var(--surface);
+    padding:22px 0;
+    position:sticky; top:0; height:100vh;
+    overflow-y:auto;
+  }
+  .sidebar-brand{
+    display:flex; align-items:center; gap:8px;
+    padding:0 18px 18px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:14px;
+  }
+  .dot-row{display:flex; gap:6px;}
+  .dot{width:11px; height:11px; border-radius:50%;}
+  .dot.r{background:#e2685a44; border:1px solid #e2685a88;}
+  .dot.y{background:#e3b34144; border:1px solid #e3b34188;}
+  .dot.g{background:#00c2a844; border:1px solid #00c2a888;}
+  .brand-name{
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    letter-spacing:.02em;
+  }
+  .explorer-label{
+    font-family:var(--mono); font-size:11px; color:var(--faint);
+    text-transform:uppercase; letter-spacing:.12em;
+    padding:0 18px; margin-bottom:8px;
+  }
+  .file-tree{list-style:none; padding:0 10px;}
+  .file-tree li{margin-bottom:1px;}
+  .file-tree a{
+    display:flex; align-items:center; gap:9px;
+    font-family:var(--mono); font-size:13.5px; color:var(--muted);
+    padding:7px 8px; border-radius:5px;
+    text-decoration:none;
+    border-left:2px solid transparent;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .file-tree a:hover{ background:var(--surface-2); color:var(--text); }
+  .file-tree a.active{
+    background:var(--accent-dim); color:var(--accent);
+    border-left:2px solid var(--accent);
+  }
+  .file-tree .ext{ opacity:.55; font-size:12px; }
+  .sidebar-foot{
+    margin-top:24px; padding:14px 18px 0; border-top:1px solid var(--border);
+    font-family:var(--mono); font-size:11px; color:var(--faint);
+  }
+  .status-line{ display:flex; align-items:center; gap:6px; margin-top:8px;}
+  .status-dot{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent);}
+
+  /* ---------- main column ---------- */
+  .main{ min-width:0; }
+  .topbar{
+    position:sticky; top:0; z-index:5;
+    background:rgba(10,14,20,.85); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+    padding:12px 28px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+  }
+  .breadcrumb span{ color:var(--faint); }
+  .breadcrumb b{ color:var(--accent); font-weight:500; }
+  .topbar-status{ display:flex; gap:16px; }
+
+  section{
+    padding:64px 48px;
+    max-width:920px;
+    border-bottom:1px solid var(--border);
+    scroll-margin-top:64px;
+  }
+  section:last-of-type{ border-bottom:none; }
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; color:var(--accent);
+    text-transform:uppercase; letter-spacing:.14em; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{ content:'//'; color:var(--faint); }
+  h2{
+    font-family:var(--mono); font-weight:700; font-size:26px;
+    color:var(--text); margin-bottom:28px; letter-spacing:-.01em;
+  }
+
+  /* ---------- hero / terminal ---------- */
+  .hero{ padding-top:56px; }
+  .terminal{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 20px 60px -20px rgba(0,0,0,.6);
+  }
+  .terminal-head{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 14px; background:var(--surface-2);
+    border-bottom:1px solid var(--border);
+  }
+  .terminal-title{
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    margin-left:6px;
+  }
+  .terminal-body{
+    padding:26px 26px 30px;
+    font-family:var(--mono); font-size:14.5px;
+    color:var(--text);
+  }
+  .terminal-body .ln{ display:block; margin-bottom:10px; }
+  .prompt{ color:var(--accent); }
+  .prompt-path{ color:var(--violet); }
+  .cmd{ color:var(--text); }
+  .out-name{
+    font-size:42px; font-weight:800; letter-spacing:-.02em;
+    margin:14px 0 6px; color:#fff;
+  }
+  .out-title{ color:var(--muted); font-size:15px; margin-bottom:4px; }
+  .out-loc{ color:var(--faint); font-size:13px; }
+  .cursor{
+    display:inline-block; width:8px; height:16px; background:var(--accent);
+    vertical-align:middle; margin-left:2px;
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+  .about-block{ margin-top:18px; color:var(--muted); font-family:var(--sans); font-size:14.5px; max-width:60ch; }
+  .about-block p{ margin-bottom:10px; }
+  .hero-tags{ display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+  .pill{
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    border:1px solid var(--border); padding:5px 10px; border-radius:20px;
+  }
+
+  /* ---------- experience / git log ---------- */
+  .commit{
+    position:relative;
+    padding-left:28px;
+    padding-bottom:34px;
+    border-left:1px solid var(--border);
+    margin-left:6px;
+  }
+  .commit:last-child{ border-left:1px solid transparent; padding-bottom:0; }
+  .commit::before{
+    content:'';
+    position:absolute; left:-6px; top:2px;
+    width:11px; height:11px; border-radius:50%;
+    background:var(--bg); border:2px solid var(--accent);
+  }
+  .commit-meta{
+    font-family:var(--mono); font-size:12px; color:var(--faint);
+    display:flex; gap:10px; align-items:center; margin-bottom:6px; flex-wrap:wrap;
+  }
+  .hash{ color:var(--amber); }
+  .branch{
+    color:var(--accent); border:1px solid var(--accent-dim);
+    background:var(--accent-dim); padding:1px 8px; border-radius:4px;
+  }
+  .commit-role{ font-size:18px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .commit-org{ font-family:var(--mono); font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .commit-desc{ color:var(--muted); font-size:14.5px; max-width:62ch; }
+  .commit-desc code{
+    font-family:var(--mono); background:var(--surface-2); color:var(--rose);
+    padding:1px 6px; border-radius:4px; font-size:13px;
+  }
+
+  /* ---------- skills / yaml ---------- */
+  .yaml-block{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:22px 26px; font-family:var(--mono); font-size:14px;
+  }
+  .yaml-key{ color:var(--violet); }
+  .yaml-row{ margin-bottom:16px; }
+  .yaml-row:last-child{ margin-bottom:0; }
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip{
+    font-family:var(--mono); font-size:12.5px; padding:5px 10px;
+    border-radius:5px; background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border);
+  }
+  .chip.on{ color:var(--accent); border-color:var(--accent-dim); }
+
+  /* ---------- education / ls ---------- */
+  .ls-row{
+    display:grid; grid-template-columns: 90px 1fr auto;
+    gap:16px; align-items:baseline;
+    padding:14px 0; border-bottom:1px dashed var(--border);
+    font-family:var(--mono); font-size:13.5px;
+  }
+  .ls-row:last-child{ border-bottom:none; }
+  .ls-tag{ color:var(--faint); }
+  .ls-name{ color:var(--text); font-size:15px; font-family:var(--sans); font-weight:600; }
+  .ls-sub{ color:var(--muted); font-family:var(--sans); font-size:13px; margin-top:2px; }
+  .ls-date{ color:var(--faint); white-space:nowrap; }
+
+  /* ---------- contact / prompt footer ---------- */
+  .contact-terminal{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:26px; font-family:var(--mono); font-size:14.5px;
+  }
+  .contact-row{ display:flex; gap:10px; margin-bottom:12px; align-items:center; }
+  .contact-row:last-child{ margin-bottom:0; }
+  .contact-row a{ color:var(--text); text-decoration:none; border-bottom:1px dashed var(--faint); }
+  .contact-row a:hover{ color:var(--accent); border-color:var(--accent); }
+  .contact-key{ color:var(--accent); width:80px; flex-shrink:0; }
+  footer{
+    padding:28px 48px 60px; font-family:var(--mono); font-size:12px; color:var(--faint);
+  }
+
+  /* ---------- hamburger + floating sidebar overlay ---------- */
+  .menu-toggle{
+    display:none;
+    position:fixed; top:14px; left:14px; z-index:60;
+    width:42px; height:42px; border-radius:10px;
+    background:var(--surface); border:1px solid var(--border);
+    align-items:center; justify-content:center; flex-direction:column; gap:5px;
+    cursor:pointer; box-shadow:0 14px 34px -12px rgba(0,0,0,.7);
+  }
+  .menu-toggle span{
+    display:block; width:18px; height:2px; background:var(--accent); border-radius:2px;
+    transition:transform .25s ease, opacity .2s ease;
+  }
+  .menu-toggle.open{ opacity:0; pointer-events:none; }
+
+  .sidebar-close{
+    display:none;
+    width:32px; height:32px; border-radius:8px;
+    align-items:center; justify-content:center;
+    background:var(--surface-2); border:1px solid var(--border);
+    color:var(--accent); font-family:var(--mono); font-size:15px;
+    cursor:pointer; margin-left:auto;
+  }
+
+  .sidebar-backdrop{
+    display:none;
+    position:fixed; inset:0; z-index:40;
+    background:rgba(4,6,10,.68);
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+  }
+  .sidebar-backdrop.show{ opacity:1; pointer-events:auto; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 860px){
+    .app{ grid-template-columns: 1fr; }
+    .menu-toggle{ display:flex; }
+    .sidebar-backdrop{ display:block; }
+
+    .sidebar{
+      position:fixed; top:0; left:0; height:100vh; width:min(78vw, 300px);
+      transform:translateX(-108%) translateZ(0);
+      transition:transform .3s ease;
+      z-index:50;
+      isolation:isolate;
+      background:var(--surface);
+      box-shadow:24px 0 60px -20px rgba(0,0,0,.75);
+      display:flex; flex-direction:column;
+    }
+    .sidebar.open{ transform:translateX(0) translateZ(0); }
+    .sidebar-close{ display:flex; }
+
+    .topbar{ padding-left:66px; }
+    section{ padding:44px 22px; max-width:100%; }
+    .out-name{ font-size:30px; }
+  }
+
+  /* phone: tighten spacing inside sections and the floating panel */
+  @media (max-width: 640px){
+    .sidebar{ width:min(82vw, 280px); }
+
+    .topbar{ padding:10px 16px 10px 62px; }
+    .breadcrumb{ font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .topbar-status{ display:none; }
+
+    section{ padding:36px 16px; }
+    h2{ font-size:21px; margin-bottom:20px; }
+    .eyebrow{ font-size:11px; }
+
+    .terminal-body{ padding:18px 16px 22px; font-size:13px; }
+    .out-name{ font-size:24px; }
+    .out-title{ font-size:13.5px; }
+    .about-block{ font-size:13.5px; }
+    .hero-tags{ gap:6px; }
+    .pill{ font-size:11px; padding:4px 9px; }
+
+    .commit{ padding-left:20px; margin-left:2px; padding-bottom:26px; }
+    .commit-role{ font-size:16px; }
+    .commit-org{ font-size:12px; }
+    .commit-desc{ font-size:13.5px; }
+    .commit-meta{ font-size:11px; }
+
+    .yaml-block{ padding:16px 16px; font-size:13px; }
+    .chip{ font-size:11.5px; padding:4px 8px; }
+
+    .ls-row{
+      grid-template-columns: 1fr; gap:2px; padding:12px 0;
+    }
+    .ls-tag{ display:none; }
+    .ls-date{ order:3; margin-top:2px; }
+
+    .contact-terminal{ padding:18px; font-size:13px; }
+    .contact-row{ flex-wrap:wrap; gap:4px 10px; }
+    .contact-key{ width:auto; }
+    .contact-row a{ word-break:break-word; }
+
+    footer{ padding:20px 16px 44px; font-size:11px; }
+  }
+
+  @media (max-width: 380px){
+    .out-name{ font-size:20px; }
+    .dot{ width:9px; height:9px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .cursor{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="dot-row">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      </div>
+      <span class="brand-name">lucas-morais</span>
+      <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="explorer-label">explorer</div>
+    <ul class="file-tree" id="fileTree">
+      <li><a href="#about" data-target="about">📄 about <span class="ext">.md</span></a></li>
+      <li><a href="#experience" data-target="experience">📜 experience <span class="ext">.log</span></a></li>
+      <li><a href="#skills" data-target="skills">⚙️ skills <span class="ext">.yaml</span></a></li>
+      <li><a href="#education" data-target="education">🎓 education <span class="ext">.json</span></a></li>
+      <li><a href="#contact" data-target="contact">📡 contact <span class="ext">.env</span></a></li>
+    </ul>
+
+    <div class="sidebar-foot">
+      <div>São Paulo, BR</div>
+      <div class="status-line"><span class="status-dot"></span> open to new opportunities</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <div class="topbar">
+      <div class="breadcrumb"><span>~/lucas-morais/</span><b id="crumbCurrent">about.md</b></div>
+      <div class="topbar-status">
+        <span>UTF-8</span><span>Java 21</span><span>main</span>
+      </div>
+    </div>
+
+    <!-- ---------- HERO / SOBRE ---------- -->
+    <section id="about" class="hero">
+      <div class="terminal">
+        <div class="terminal-head">
+          <div class="dot-row">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          </div>
+          <span class="terminal-title">zsh — whoami</span>
+        </div>
+        <div class="terminal-body">
+          <span class="ln"><span class="prompt">lucas@backend</span><span class="prompt-path">:~$</span> <span class="cmd">whoami</span></span>
+          <div class="out-name">Lucas Morais<span class="cursor"></span></div>
+          <div class="out-title">Engenheiro de Software Back-End Pleno · Pix / Pagamentos</div>
+          <div class="out-loc">São Paulo, SP, Brasil</div>
+
+          <span class="ln" style="margin-top:22px; display:block;"><span class="prompt">lucas@backend</span><span class="prompt-path">:~$</span> <span class="cmd">cat about.md</span></span>
+          <div class="about-block">
+            <p>Desenvolvedor back-end pleno, focado em criar soluções escaláveis e de alta performance.</p>
+            <p>Atuo principalmente com arquitetura de aplicações, integrações e otimização de back-ends — movido por melhoria contínua, tanto na codificação quanto na vida.</p>
+            <p>Busco sempre entregar valor real por meio de código limpo, automações e boas práticas.</p>
+          </div>
+
+          <div class="hero-tags">
+            <span class="pill">Java</span>
+            <span class="pill">Microsserviços</span>
+            <span class="pill">RabbitMQ</span>
+            <span class="pill">Kafka</span>
+            <span class="pill">MongoDB</span>
+            <span class="pill">Redis</span>
+            <span class="pill">Pix</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- EXPERIÊNCIA ---------- -->
+    <section id="experience">
+      <div class="eyebrow">git log --author=lucas --oneline=false</div>
+      <h2>experience.log</h2>
+
+      <div class="commit">
+        <div class="commit-meta">
+          <span class="hash">#a1f9c3d</span>
+          <span class="branch">atual</span>
+          <span>set. 2025 — o momento · 11 meses</span>
+        </div>
+        <div class="commit-role">Desenvolvedor Back-End PL</div>
+        <div class="commit-org">Getnet Platforms · São Paulo, Brasil · Software Engineer @ GetNet | PagoNxt</div>
+        <div class="commit-desc">
+          Desenvolvimento e manutenção de serviços voltados ao processamento de <code>recebimento</code> e <code>envio de PIX</code>.
+        </div>
+      </div>
+
+      <div class="commit">
+        <div class="commit-meta">
+          <span class="hash">#7c2e0b1</span>
+          <span>mar. 2025 — ago. 2025 · 6 meses</span>
+        </div>
+        <div class="commit-role">Desenvolvedor Backend</div>
+        <div class="commit-org">NAVA - Technology for Business · Software Engineer @ PagoNxt</div>
+        <div class="commit-desc">
+          Desenvolvimento e manutenção de <code>ACLs (Anti-Corruption Layer)</code>, serviços essenciais para a validação de transações via PIX.
+        </div>
+      </div>
+
+      <div class="commit">
+        <div class="commit-meta">
+          <span class="hash">#3d81aa4</span>
+          <span>fev. 2022 — mar. 2025 · 3 anos 2 meses</span>
+        </div>
+        <div class="commit-role">Agente de Inclusão Digital</div>
+        <div class="commit-org">SOBEI · Sociedade Beneficente Equilíbrio de Interlagos</div>
+        <div class="commit-desc">
+          Facilitador para adaptação de públicos mais seniores e pessoas com pouco acesso à tecnologia. Ministrou cursos de <code>Informática Básica</code>, ferramentas Google, Pacote Office e introdução a desenvolvimento.
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- COMPETÊNCIAS ---------- -->
+    <section id="skills">
+      <div class="eyebrow">config dump</div>
+      <h2>skills.yaml</h2>
+
+      <div class="yaml-block">
+        <div class="yaml-row">
+          <span class="yaml-key">languages_runtime:</span>
+          <div class="chip-row">
+            <span class="chip on">Java 11</span>
+            <span class="chip on">Java 17</span>
+            <span class="chip on">Java 21</span>
+            <span class="chip on">Spring Boot</span>
+            <span class="chip">React</span>
+          </div>
+        </div>
+        <div class="yaml-row">
+          <span class="yaml-key">architecture:</span>
+          <div class="chip-row">
+            <span class="chip">Design Pattern</span>
+            <span class="chip">DDD</span>
+            <span class="chip">Clean Architecture</span>
+          </div>
+        </div>
+        <div class="yaml-row">
+          <span class="yaml-key">messaging_events:</span>
+          <div class="chip-row">
+            <span class="chip on">RabbitMQ</span>
+            <span class="chip on">Kafka</span>
+          </div>
+        </div>
+        <div class="yaml-row">
+          <span class="yaml-key">data_cache:</span>
+          <div class="chip-row">
+            <span class="chip on">MongoDB</span>
+            <span class="chip on">Postgres</span>
+            <span class="chip">Flyway</span>
+            <span class="chip on">Redis</span>
+          </div>
+        </div>
+        <div class="yaml-row">
+          <span class="yaml-key">cloud:</span>
+          <div class="chip-row">
+            <span class="chip">AWS</span>
+            <span class="chip">GCP</span>
+          </div>
+        </div>
+        <div class="yaml-row">
+          <span class="yaml-key">systems_design:</span>
+          <div class="chip-row">
+            <span class="chip">Microservices</span>
+            <span class="chip">Resilience</span>
+            <span class="chip">Synchronous</span>
+            <span class="chip">Asynchronous</span>
+          </div>
+        </div>
+        <div class="yaml-row" style="margin-bottom:0;">
+          <span class="yaml-key">languages_spoken:</span>
+          <div class="chip-row">
+            <span class="chip">Português — nativo</span>
+            <span class="chip">Inglês</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- FORMAÇÃO ---------- -->
+    <section id="education">
+      <div class="eyebrow">ls -la ./education</div>
+      <h2>education.json</h2>
+
+      <div class="ls-row">
+        <span class="ls-tag">-rw-r--</span>
+        <div>
+          <div class="ls-name">FIAP — Pós-graduação Lato Sensu</div>
+          <div class="ls-sub">Full Stack Development · Tech Challenge e Hackathon</div>
+        </div>
+        <span class="ls-date">mar. 2024 – mar. 2025</span>
+      </div>
+      <div class="ls-row">
+        <span class="ls-tag">-rw-r--</span>
+        <div>
+          <div class="ls-name">FIAP — Curso Superior de Tecnologia</div>
+          <div class="ls-sub">Análise e Desenvolvimento de Sistemas · projetos Challenge e Global Solution</div>
+        </div>
+        <span class="ls-date">jan. 2022 – dez. 2023</span>
+      </div>
+      <div class="ls-row">
+        <span class="ls-tag">-rw-r--</span>
+        <div>
+          <div class="ls-name">Colégio Albert Einstein</div>
+          <div class="ls-sub">Ensino Médio</div>
+        </div>
+        <span class="ls-date">fev. 2019 – dez. 2021</span>
+      </div>
+    </section>
+
+    <!-- ---------- CONTATO ---------- -->
+    <section id="contact">
+      <div class="eyebrow">printenv</div>
+      <h2>contact.env</h2>
+
+      <div class="contact-terminal">
+        <div class="contact-row"><span class="contact-key">EMAIL</span><a href="mailto:luksmnt1101@gmail.com">luksmnt1101@gmail.com</a></div>
+        <div class="contact-row"><span class="contact-key">PORTFOLIO</span><a href="https://lucasmoraist.github.io/Portfolio/" target="_blank" rel="noopener">lucasmoraist.github.io/Portfolio</a></div>
+        <div class="contact-row"><span class="contact-key">LINKEDIN</span><a href="https://www.linkedin.com/in/lucas-morais-152672219" target="_blank" rel="noopener">linkedin.com/in/lucas-morais-152672219</a></div>
+        <div class="contact-row"><span class="contact-key">LOCATION</span><span style="color:var(--muted)">São Paulo, SP, Brasil</span></div>
+      </div>
+    </section>
+
+    <footer>
+      // build generated from LinkedIn profile · Lucas Morais © 2026
+    </footer>
+  </main>
+</div>
+
+<script>
+  // active file highlighting on scroll
+  const links = document.querySelectorAll('.file-tree a');
+  const crumb = document.getElementById('crumbCurrent');
+  const sections = Array.from(links).map(l => document.getElementById(l.dataset.target));
+
+  const fileNames = {
+    about: 'about.md',
+    experience: 'experience.log',
+    skills: 'skills.yaml',
+    education: 'education.json',
+    contact: 'contact.env'
+  };
+
+  function setActive(id){
+    links.forEach(l => l.classList.toggle('active', l.dataset.target === id));
+    if(fileNames[id]) crumb.textContent = fileNames[id];
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        setActive(entry.target.id);
+      }
+    });
+  }, { rootMargin: '-40% 0px -50% 0px', threshold: 0 });
+
+  sections.forEach(s => s && observer.observe(s));
+  setActive('about');
+
+  // ---- floating hamburger menu ----
+  const sidebar = document.getElementById('sidebar');
+  const menuToggle = document.getElementById('menuToggle');
+  const sidebarClose = document.getElementById('sidebarClose');
+  const backdrop = document.getElementById('sidebarBackdrop');
+
+  function openMenu(){
+    sidebar.classList.add('open');
+    menuToggle.classList.add('open');
+    backdrop.classList.add('show');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeMenu(){
+    sidebar.classList.remove('open');
+    menuToggle.classList.remove('open');
+    backdrop.classList.remove('show');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  }
+
+  menuToggle.addEventListener('click', () => {
+    sidebar.classList.contains('open') ? closeMenu() : openMenu();
+  });
+  backdrop.addEventListener('click', closeMenu);
+  sidebarClose.addEventListener('click', closeMenu);
+  links.forEach(l => {
+    l.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetId = l.dataset.target;
+      const target = document.getElementById(targetId);
+      setActive(targetId);
+      closeMenu();
+      history.replaceState(null, '', '#' + targetId);
+      setTimeout(() => {
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 260);
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closeMenu();
+  });
+</script>
+
+</body>
+</html>
